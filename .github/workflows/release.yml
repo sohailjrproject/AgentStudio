@@ -1,1 +1,26 @@
-
+name: Build and release Agent Studio
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $xml = [xml](Get-Content AgentStudio.csproj)
+          $v = $xml.Project.PropertyGroup.Version | Select-Object -First 1
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Build
+        run: dotnet build AgentStudio.csproj -c Release
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Agent Studio ${{ steps.ver.outputs.version }}
+          files: bin/Release/net48/AgentStudio.exe
